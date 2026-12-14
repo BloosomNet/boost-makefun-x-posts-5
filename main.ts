@@ -33,7 +33,17 @@ if (new Set(parsed.posts).size !== parsed.posts.length) {
   console.error("POSTS.json lists the same post twice");
   process.exit(1);
 }
+// Revision after the first local run: also refuse a list whose post ids
+// are not in the order they were made, so a swapped-in older post from a
+// previous edition cannot slip into this edition's list unnoticed.
+const ids = parsed.posts.map((post) => BigInt(String(post).split("/").at(-1) ?? "0"));
+for (let i = 1; i < ids.length; i++) {
+  if (ids[i] <= ids[i - 1]) {
+    console.error("POSTS.json must list posts oldest first");
+    process.exit(1);
+  }
+}
 mkdirSync(outputDir, { recursive: true });
 copyFileSync(join(botDir, "POSTS.json"), join(outputDir, "POSTS.json"));
-console.log(`boost entry: ${parsed.posts.length} posts`);
+console.log(`boost entry: ${parsed.posts.length} posts from @${[...handles][0]}`);
 for (const post of parsed.posts) console.log(post);
